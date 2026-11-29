@@ -1326,6 +1326,9 @@ object Sheets {
         a.lifecycleScope.launch {
             list = try { PlaceData.parksNear(clat, clon, 1000.0) } catch (_: Exception) { emptyList() }
             fill()
+            // 티맵에서 근처 주차장을 더 찾아, 이미 있는 곳(40m 안)은 빼고 더함
+            val extra = PlaceData.tmapParks(clat, clon, 1000.0).filter { t -> list.none { Geo.dist(it.lat, it.lon, t.lat, t.lon) < 40 } }
+            if (extra.isNotEmpty()) { list = list + extra; fill() }
         }
     }
 

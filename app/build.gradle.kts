@@ -29,6 +29,8 @@ android {
         buildConfigField("String", "KAKAO_KEY", "\"$kakaoKey\"")
         // 카카오 REST 키 (건물 이름 추천용): GitHub 비밀값 KAKAO_REST_KEY
         buildConfigField("String", "KAKAO_REST_KEY", "\"${System.getenv("KAKAO_REST_KEY")?.trim() ?: ""}\"")
+        // 티맵 키 (근처 주차장 찾기용): GitHub 비밀값 TMAP_KEY
+        buildConfigField("String", "TMAP_KEY", "\"${System.getenv("TMAP_KEY")?.trim() ?: ""}\"")
         buildConfigField("String", "GITHUB_REPO", "\"jonginzz33-code/toilet-memo\"")
     }
 

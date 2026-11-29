@@ -52,6 +52,30 @@ object PlaceData {
 
     fun clearCache() { pharms = null; parks = null }
 
+    /** 티맵 장소 검색으로 근처 '주차장' (가게·건물 주차장이 많아 공공데이터·카카오에 없는 곳을 채움).
+     *  shortcut: 목록을 열 때마다 1번 부름(티맵 무료 사용량), 사용자가 많아지면 서버에서 모아 두기 */
+    suspend fun tmapParks(lat: Double, lon: Double, radiusM: Double): List<Park> = withContext(Dispatchers.IO) {
+        if (BuildConfig.TMAP_KEY.isBlank()) return@withContext emptyList()
+        try {
+            val q = "version=1&searchKeyword=" + java.net.URLEncoder.encode("주차장", "UTF-8") +
+                "&centerLat=$lat&centerLon=$lon&radius=${Math.max(1, (radiusM / 1000).toInt())}&searchtypCd=R&count=100"
+            val con = URL("https://apis.openapi.sk.com/tmap/pois?$q").openConnection() as HttpURLConnection
+            con.setRequestProperty("appKey", BuildConfig.TMAP_KEY)
+            con.setRequestProperty("Accept", "application/json")
+            con.connectTimeout = 8000; con.readTimeout = 12000
+            if (con.responseCode != 200) { con.disconnect(); return@withContext emptyList() }
+            val txt = con.inputStream.bufferedReader().use { it.readText() }
+            con.disconnect()
+            val arr = JSONObject(txt).optJSONObject("searchPoiInfo")?.optJSONObject("pois")?.optJSONArray("poi") ?: return@withContext emptyList()
+            List(arr.length()) { arr.getJSONObject(it) }.filter { it.optString("name").contains("주차") }.map { o ->
+                val addr = listOf("upperAddrName", "middleAddrName", "lowerAddrName", "roadName", "firstBuildNo")
+                    .map { o.optString(it) }.filter { it.isNotBlank() }.joinToString(" ")
+                Park(o.optString("name"), "", "", 0, o.optString("noorLat").toDouble(), o.optString("noorLon").toDouble(),
+                    addr, "", "요금 정보 없음", "", o.optString("telNo"))
+            }.filter { Geo.dist(lat, lon, it.lat, it.lon) <= radiusM }
+        } catch (_: Exception) { emptyList() }
+    }
+
     suspend fun pharmsNear(lat: Double, lon: Double, radiusM: Double): List<Pharm> = withContext(Dispatchers.IO) {
         val all = pharms ?: (StoreData.loadFile("pharm.json.gz")?.getJSONArray("pharms")?.let { arr ->
             List(arr.length()) { i -> arr.getJSONArray(i).let { a ->
