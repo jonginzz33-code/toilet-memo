@@ -340,6 +340,8 @@ class MainActivity : AppCompatActivity() {
             val pv = Cloud.publicVersion()
             if (pv > 0 && try { PublicData.refreshIfNewer(pv) } catch (_: Exception) { false }) {
                 Cloud.cellCache.clear()
+                StoreData.clearCache()   // 가게·주차장·약국·충전소도 다음에 열 때 새로 받기
+                PlaceData.clearCache()
                 onCameraEnd()
             }
         }

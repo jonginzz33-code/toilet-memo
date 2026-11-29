@@ -1615,7 +1615,7 @@ object Sheets {
         // 공중화장실 데이터 (총관리자): 누르면 모든 사용자가 다음에 앱을 켤 때 새 데이터를 받음
         box.add(a.text("🚻 공중화장실 데이터", 16f, C.TEXT, 800))
         box.add(a.text("안 눌러도 한 달마다 저절로 새로 받아요.", 12f, C.TEXT3))
-        box.add(a.btn("모두에게 새 데이터 보내기", C.BLUE, Color.WHITE) {
+        box.add(a.btn("모두에게 새 데이터 보내기 (화장실·가게·주차장·약국·충전소)", C.BLUE, Color.WHITE) {
             a.confirm("새 데이터 보내기", "모든 사용자가 다음에 앱을 켤 때 공중화장실 데이터를 새로 받아요 (약 2MB).", "보내기") {
                 a.lifecycleScope.launch { try { Cloud.pushPublicVersion(); a.toast("보냈어요. 앱을 다시 켜면 받아요") } catch (e: Exception) { a.toast("실패: ${e.message}") } }
             }

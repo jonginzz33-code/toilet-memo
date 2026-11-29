@@ -57,6 +57,11 @@ object StoreData {
     private fun store(a: JSONArray) = Store(a.getString(0), a.getString(1), a.getString(2), a.getString(3),
         a.getDouble(4), a.getDouble(5), a.optString(6))
 
+    /** 받아 둔 가게·주차장·약국·충전소 파일 지우기 (관리자가 '새 데이터 보내기'를 눌렀을 때) */
+    fun clearCache() {
+        dir.listFiles { f -> f.name.startsWith("stores_") }?.forEach { it.delete() }
+    }
+
     /** 칸 파일: 폰에 있으면 그걸, 없거나 30일 지났으면 새로 받음. 바다처럼 파일이 없는 칸은 null */
     fun loadFile(name: String): JSONObject? {
         val f = File(dir, "stores_$name")

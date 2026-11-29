@@ -50,6 +50,8 @@ object PlaceData {
 
     private var pharms: List<Pharm>? = null
 
+    fun clearCache() { pharms = null; parks = null }
+
     suspend fun pharmsNear(lat: Double, lon: Double, radiusM: Double): List<Pharm> = withContext(Dispatchers.IO) {
         val all = pharms ?: (StoreData.loadFile("pharm.json.gz")?.getJSONArray("pharms")?.let { arr ->
             List(arr.length()) { i -> arr.getJSONArray(i).let { a ->
