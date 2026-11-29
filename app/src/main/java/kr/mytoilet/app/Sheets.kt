@@ -1236,9 +1236,9 @@ object Sheets {
                 now = page.map { it.first }; more = list.size > limit
                 if (list.isEmpty()) box.add(a.text("1km 안에 이 종류 가게가 없어요.", 14f, C.TEXT2))
                 page.forEach { (st, d) -> box.add(row(st, d, null)) }
-                info.text = "가까운 순 · 1km 안 ${list.size}곳 중 ${page.size}곳" + (if (more) " · 내리면 10곳 더" else "") + "\\n${ym(ar.stdrYm)} 상가 정보"
+                info.text = "가까운 순 · 1km 안 ${list.size}곳 중 ${page.size}곳" + (if (more) " · 내리면 10곳 더" else "") + "\n${ym(ar.stdrYm)} 상가 정보"
             } else if (ar.since.isBlank()) {
-                box.add(a.text("동네 소식은 다음 상가 조사(3달마다)부터 보여요.\\n지난 조사와 비교해서 새로 생긴 가게와 빠진 가게를 알려 드려요.", 14f, C.TEXT2))
+                box.add(a.text("동네 소식은 다음 상가 조사(3달마다)부터 보여요.\n지난 조사와 비교해서 새로 생긴 가게와 빠진 가게를 알려 드려요.", 14f, C.TEXT2))
                 info.text = ""
             } else {
                 val nw = ar.stores.filter { it.id in ar.newIds && ok(it) }.map { it to near(it) }.filter { it.second <= R }.sortedBy { it.second }
@@ -1252,7 +1252,7 @@ object Sheets {
                 if (gn.isEmpty()) box.add(a.text("없어요", 13f, C.TEXT3))
                 gnP.forEach { (st, d) -> box.add(row(st, d, a.chip("확인 필요", C.GRAY_BG, C.TEXT2))) }
                 info.text = "${ym(ar.since)} → ${ym(ar.stdrYm)} 상가 조사 비교 · 1km 안" + (if (more) " · 내리면 10곳 더" else "") +
-                    "\\n'목록에서 빠진 가게'는 문을 닫았을 수 있지만 확실하지 않아요"
+                    "\n'목록에서 빠진 가게'는 문을 닫았을 수 있지만 확실하지 않아요"
             }
         }
 
@@ -1316,7 +1316,7 @@ object Sheets {
                 })
             }
             info.text = "가까운 순 · 1km 안 ${shown.size}곳 중 ${page.size}곳" + (if (more) " · 내리면 10곳 더" else "") +
-                "\\n실시간 빈자리는 전국 데이터가 없어서 안 나와요"
+                "\n실시간 빈자리는 전국 데이터가 없어서 안 나와요"
         }
         s.add(chipRow(a, listOf("전체", "무료만", "공영만", "24시간"), { f }) { f = it; limit = PAGE; fill() })
         s.add(mapAllBtn(a, s, "🅿️ 주차장", { parking(a) }) { now.map { pin(it) } })
@@ -1372,7 +1372,7 @@ object Sheets {
                 box.add(placeRow(a, s, "⚡", st.name, sub, Geo.fmt(d), chip) { a.showPlaces("⚡ 충전소", listOf(pin(st))) })
             }
             info.text = "가까운 순 · 1km 안 ${shown.size}곳 중 ${page.size}곳" + (if (more) " · 내리면 10곳 더" else "") +
-                "\\n보이는 곳은 지금 빈 충전기 수도 확인해요"
+                "\n보이는 곳은 지금 빈 충전기 수도 확인해요"
             if (f != 2) loadLive()
         }
         s.add(chipRow(a, listOf("전체", "급속만", "지금 빈 곳"), { f }) { f = it; limit = PAGE; fill() })

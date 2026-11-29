@@ -4,7 +4,7 @@
 - ev_tile_<lat>_<lon>.json.gz : 충전소를 0.2도 칸으로 (충전기 50만 대 → 충전소 단위로 묶음)
 실시간 빈 충전기는 앱이 열 때 충전소별로 따로 물어봄.
 """
-import gzip, json, os, sys, time, urllib.request
+import gzip, json, os, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 KEY = os.environ.get("DATA_GO_KR_KEY") or "fa4fc859cd80c582d1cbf58943b918023182ed5d6e5f8d2f00b40dfdbcc0e9da"
@@ -53,6 +53,76 @@ def park_row(p):
     return [p.get("prkplceNo", ""), (p.get("prkplceNm") or "주차장").strip(), p.get("prkplceSe", ""), p.get("prkplceType", ""),
             int(num(p.get("prkcmprt")) or 0), round(lat, 6), round(lon, 6), p.get("rdnmadr") or p.get("lnmadr") or "",
             hours, fee, won(p.get("dayCmmtkt")), p.get("phoneNumber") or ""]
+
+
+def kakao_parks():
+    """카카오 지도 '주차장' 분류(PK6): 공공데이터에 없는 민영·건물 주차장. 칸 결과가 45개를 넘으면 4칸으로 쪼갬"""
+    key = os.environ.get("KAKAO_REST_KEY", "").strip()
+    if not key:
+        print("KAKAO_REST_KEY 없음 → 카카오 주차장 건너뜀")
+        return []
+    found, calls = {}, [0]
+
+    def page(rect, p):
+        u = "https://dapi.kakao.com/v2/local/search/category.json?" + urllib.parse.urlencode(
+            {"category_group_code": "PK6", "rect": ",".join(f"{v:.6f}" for v in rect), "page": p, "size": 15})
+        for i in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, headers={"Authorization": "KakaoAK " + key}), timeout=20) as r:
+                    calls[0] += 1
+                    return json.loads(r.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    raise SystemExit(f"카카오 키 오류 HTTP {e.code}")
+                time.sleep(2 * (i + 1))
+            except Exception:
+                time.sleep(2 * (i + 1))
+        return {"documents": [], "meta": {"total_count": 0, "is_end": True}}
+
+    def search(rect):
+        out = []
+        for p in (1, 2, 3):
+            d = page(rect, p)
+            if p == 1 and d["meta"]["total_count"] > 45 and rect[2] - rect[0] > 0.002:
+                return None
+            out += d["documents"]
+            if d["meta"].get("is_end", True):
+                break
+        return out
+
+    todo = [(x / 4, y / 4, x / 4 + 0.25, y / 4 + 0.25) for x in range(124 * 4, 132 * 4) for y in range(33 * 4, 39 * 4)]
+    while todo:
+        nxt = []
+        with ThreadPoolExecutor(8) as ex:
+            for rect, docs in zip(todo, ex.map(search, todo)):
+                if docs is None:
+                    x1, y1, x2, y2 = rect; mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+                    nxt += [(x1, y1, mx, my), (mx, y1, x2, my), (x1, my, mx, y2), (mx, my, x2, y2)]
+                    continue
+                for d in docs:
+                    found[d["id"]] = d
+        print("kakao parks rects", len(todo), "split", len(nxt), "found", len(found), "calls", calls[0], flush=True)
+        todo = nxt
+    # 공공데이터와 같은 모양: [id, 이름, 공영/민영, 종류, 면수, 위도, 경도, 주소, 운영시간, 요금, 1일권, 전화]
+    return [["k" + d["id"], d["place_name"], "", "", 0, round(float(d["y"]), 6), round(float(d["x"]), 6),
+             d.get("road_address_name") or d.get("address_name", ""), "", "요금 정보 없음", "", d.get("phone", "")] for d in found.values()]
+
+
+def merge_parks(gov, extra):
+    """공공데이터에 이미 있는 곳(40m 안)은 빼고 더함"""
+    grid = {}
+    for p in gov:
+        grid.setdefault((round(p[5], 3), round(p[6], 3)), []).append(p)
+    out, added = list(gov), 0
+    for k in extra:
+        near = any(abs(p[5] - k[5]) * 111000 < 40 and abs(p[6] - k[6]) * 88000 < 40
+                   for dy in (-0.001, 0, 0.001) for dx in (-0.001, 0, 0.001)
+                   for p in grid.get((round(k[5] + dy, 3), round(k[6] + dx, 3)), []))
+        if not near:
+            out.append(k); added += 1
+            grid.setdefault((round(k[5], 3), round(k[6], 3)), []).append(k)
+    print("kakao parks added", added, flush=True)
+    return out
 
 
 def parking():
@@ -149,6 +219,7 @@ def main(outdir):
     pk = parking()
     if len(pk) < 5000:
         raise SystemExit(f"주차장이 너무 적어요 ({len(pk)})")
+    pk = merge_parks(pk, kakao_parks())
     with gzip.open(os.path.join(outdir, "park.json.gz"), "wt", encoding="utf-8") as f:
         json.dump({"updated": time.strftime("%Y-%m-%d"), "parks": pk}, f, ensure_ascii=False, separators=(",", ":"))
     ph = pharmacies()
